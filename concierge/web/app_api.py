@@ -18,7 +18,7 @@ from pathlib import Path
 
 from concierge.app import alerts, chatdraft, chats, emaildraft, mcp, paycard, signin, threads, usage
 from concierge.core import config, registry
-from concierge.extras import inbox_waiting, todoist
+from concierge.extras import briefs, inbox_waiting, todoist
 from concierge.jobs import skills, spawn
 from concierge.web import themes
 
@@ -118,8 +118,8 @@ def media(ref: str, root: Path | None = None) -> tuple[int, bytes, str]:
 def brief() -> dict | None:
     """The latest Morning Brief run: its headline and how many items need them."""
     app = config.SETTINGS.app
-    if not app.brief_runs:
-        return None
+    if not app.brief_runs:  # the built-in Brief pane's runs (extras/briefs.py), if the job keeps any
+        return briefs.card()
     runs = sorted(Path(app.brief_runs).expanduser().glob("*.json"))
     if not runs:
         return None
@@ -223,6 +223,9 @@ def get(path: str, query: dict) -> tuple[int, dict]:
         if path == "/api/settings/appbar":
             extra = [{"id": n.lower(), "name": n, "href": u, "icon": i} for n, u, i in config.SETTINGS.app.panes]
             return 200, json.loads(threads._kv(db, "appbar") or "{}") | {"extra": extra, "look": themes.bar(themes.current())}
+        if path == "/api/brief":  # the built-in Brief pane: one day's run and the days there are
+            day = (query.get("date") or [None])[0]
+            return 200, {"run": briefs.get(day), "dates": briefs.dates()[:60]}
         if path == "/api/settings/todoist":  # whether the Tasks pane is connected; never the token itself
             return 200, {"connected": bool(todoist.token())}
         if path == "/api/settings/themes":

@@ -32,8 +32,9 @@
     // Their Notion interview questions, five at a time, offline (practice.html).
     {id: "practice", href: "/claude/practice", icon: svg('<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.8"/>'), name: "Practice"},
     // The vault browser's viewer, proxied by the concierge so it opens inside the app.
-    // Its controls (restart, tabs) are on the Apps page and the icon's long-press menu.
-    {id: "browser", href: "/claude/vault/", icon: svg('<rect x="3.5" y="5" width="17" height="14" rx="4"/><path d="M3.5 9.5h17"/>'), name: "Browser"},
+    // Its controls (restart, tabs) are on the Apps page and the icon's long-press menu. noVNC's own page,
+    // scaled to fit: TightVNC can't resize to the phone, so resize=remote showed a 1:1 corner.
+    {id: "browser", href: "/claude/vault/vnc.html?autoconnect=1&reconnect=1&resize=scale&path=claude/vault/websockify", icon: svg('<rect x="3.5" y="5" width="17" height="14" rx="4"/><path d="M3.5 9.5h17"/>'), name: "Browser"},
     {id: "apps", href: "/", icon: svg('<rect x="4.5" y="4.5" width="6" height="6" rx="2"/><rect x="13.5" y="4.5" width="6" height="6" rx="2"/><rect x="4.5" y="13.5" width="6" height="6" rx="2"/><rect x="13.5" y="13.5" width="6" height="6" rx="2"/>'), name: "Apps"},  // the tailnet home page: every app they have
   ];
   // Two common pane symbols come out of the phone's font as emoji; drawn here they match the rest.

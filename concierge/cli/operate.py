@@ -395,3 +395,23 @@ def todoist_token_cmd() -> None:
         typer.echo(f"saved, but Todoist refused it: {exc}", err=True)
         raise typer.Exit(1) from exc
     typer.echo(f"saved to {todoist.TOKEN_FILE} and Todoist accepted it")
+
+
+@app.command("brief-save")
+def brief_save_cmd(
+    file: str = typer.Argument("-", help="The brief as JSON (see concierge/extras/briefs.py); - for stdin"),
+) -> None:
+    """Keep today's Morning Brief for the Brief pane. The morning-brief job runs this, then notifies."""
+    import json
+    import sys
+    from pathlib import Path
+
+    from concierge.extras import briefs
+
+    text = sys.stdin.read() if file == "-" else Path(file).read_text()
+    try:
+        path = briefs.save(json.loads(text))
+    except ValueError as exc:  # bad JSON or a bad field: say which, so the job can fix it
+        typer.echo(f"brief not saved: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"saved {path}")

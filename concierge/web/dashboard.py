@@ -119,7 +119,13 @@ def handler_for(sampler: Sampler):
 
         def do_GET(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler's name
             route = self._route()
-            if self.path.startswith("/brief"):
+            if self.path.startswith("/brief") and not config.SETTINGS.app.brief_upstream:
+                # The built-in Brief pane (extras/briefs.py), when no other server's Brief is set.
+                if route in ("/brief", "/brief/"):
+                    self._send(200, themes.page((STATIC / "brief.html").read_text()).encode(), "text/html; charset=utf-8")
+                else:
+                    self._send(404, b"no", "text/plain")
+            elif self.path.startswith("/brief"):
                 proxies.brief(self)
             elif route == "/vault" or route.startswith("/vault/"):
                 proxies.vault(self)
@@ -143,7 +149,7 @@ def handler_for(sampler: Sampler):
                     self._send(200, f.read_bytes(), "image/jpeg", extra=(("X-Taken", str(int(f.stat().st_mtime * 1000))),))
                 else:
                     self._send(404, b"no screenshot", "text/plain")
-            elif route.startswith(("/api/threads", "/api/alarms/", "/api/settings", "/api/inbox/", "/api/skills", "/api/usage")):
+            elif route.startswith(("/api/threads", "/api/alarms/", "/api/settings", "/api/inbox/", "/api/skills", "/api/usage", "/api/brief")):
                 self._json(*app_api.get(route, self._query()))
             elif route.startswith("/api/practice/"):
                 self._json(*practice.get(route))

@@ -170,6 +170,8 @@ owner = "Alex"
 # extra_origins = ["https://your-machine.your-tailnet.ts.net:18787"]
 # Optional: local services shown inside the app. Leave out to switch the route off.
 # brief_upstream = "http://127.0.0.1:8804"   # served at /brief
+# With no brief_upstream, /brief is the built-in Brief pane: the runs a morning job keeps with
+# `concierge brief-save` (extras/briefs.py). Add it to the bar with panes = [["Brief", "/claude/brief/", "☀"]].
 # vault_upstream = "127.0.0.1:16180"         # a noVNC browser viewer, served at /vault
 # Extra long-press shortcuts on the installed app's icon, as [name, url] pairs:
 # shortcuts = [["Browser controls", "https://your-machine.your-tailnet.ts.net:16081/"]]
