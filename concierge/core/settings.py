@@ -16,6 +16,7 @@ someone made two minutes ago and wants to hear about immediately.
 from __future__ import annotations
 
 import os
+import re
 import socket
 import tomllib
 from dataclasses import dataclass, field
@@ -395,6 +396,10 @@ def render_prompt(name: str, settings: Settings | None = None) -> Path:
         .replace("{{OWNER}}", settings.app.owner)
         .replace("{{VOICE}}", settings.app.voice)
     )
+    # Cards an install may not have: {{#x}}..{{/x}} is kept when it does, {{^x}}..{{/x}} when it doesn't.
+    for key, on in (("signin", bool(settings.app.browser_state)), ("pay", bool(settings.app.browser_cdp))):
+        body = re.sub(r"\{\{([#^])" + key + r"\}\}(.*?)\{\{/" + key + r"\}\}",
+                      lambda m, on=on: m.group(2) if (m.group(1) == "#") == on else "", body, flags=re.S)
     RENDERED_DIR.mkdir(parents=True, exist_ok=True)
     out = RENDERED_DIR / f"{name}.rendered.md"
     out.write_text(body)

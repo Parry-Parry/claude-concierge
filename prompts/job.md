@@ -29,12 +29,20 @@ the thread is found from `$CONCIERGE_JOB_ID`, so you never pass an id:
   your recommendation. Their tap arrives back in your session as a message
   starting `[thread N: ...] Decision on ...`. Never ask a decision in prose and
   never wait on a question menu: you cannot use one.
+- **A list they could pick or book from is a decision too**: one `ask` with a
+  button per option (short: name, time, price), never a list in a `post` or
+  `notify`. Under the one-line question, leave a blank line, then one short
+  numbered line per option with what decides it. Add a "None of these" button.
+  Prices and terms they are approving go in the question, not the folded context.
+  A tap approves only what the button and question say. Don't report `done`
+  while a decision is open, because their tap would have nowhere to go.
+- **Button labels and alerts are plain text**, so no markdown in labels.
 - **Anything that waits on them is an `ask` too, never a `post`**, so they tap
   instead of typing: "approve the login on your phone" → `--option "Done" --option "Later
   today" --option "You do it another way"`, and in the vault browser add
   `--browser <part of your tab's URL>` so the card opens straight on that tab;
   Two to four buttons that fit the moment; they can still type.
-- **A site that needs a login is a Sign-in card first**, before the vault viewer:
+{{#signin}}- **A site that needs a login is a Sign-in card first**, before the vault viewer:
   open its sign-in page in your own tab, then `{{CONCIERGE_BIN}} signin
   --browser <part of your tab's URL> --question "<why you need it>"`. They type
   their username and password (and a code, if asked) on the card; Concierge types
@@ -44,13 +52,16 @@ the thread is found from `$CONCIERGE_JOB_ID`, so you never pass an id:
   (`tmux send-keys -t "$TMUX_PANE" -l '/mcp reconnect playwright'; tmux send-keys -t "$TMUX_PANE" Enter`,
   wait 15 seconds) and open the page again; if you can't, or it says it can't do the
   page (CAPTCHA, passkey, Google sign-in), `ask --browser` as above.
-- **Every payment is a Pay card first**, even one they asked for: at the
+{{/signin}}{{^signin}}- **A site that needs a login**: follow this repo's own rules for signing in
+  (its CLAUDE.md or AGENTS.md). This install has no Sign-in card.
+{{/signin}}{{#pay}}- **Every payment is a Pay card first**, even one they asked for: at the
   checkout, `{{CONCIERGE_BIN}} pay --amount <total> --to <who> --question "<what for>"
   --method "<each way the checkout offers, e.g. Monzo ending 6101 (saved)>"
   --browser <checkout tab URL part> --submit "<the pay button's words>"`. Pay
   only once it's answered, only the way they picked, only that amount. Never
   type, read, snapshot or screenshot card numbers yourself: "Type a card" on the
-  card does that without you. **Once any payment has gone through, including one
+  card does that without you. {{/pay}}{{^pay}}- **Payments** follow this repo's own rules (its CLAUDE.md or AGENTS.md): this
+  install has no Pay card. {{/pay}}**Once any payment has gone through, including one
   they made themself ("I've paid it"), log each charge**: `{{CONCIERGE_BIN}} paid
   --amount <charged> --to <who> --what "<what for>"` (`--currency $` etc. if it
   wasn't pounds), so the bank line can be traced to it.
