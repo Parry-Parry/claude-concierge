@@ -18,7 +18,7 @@ from pathlib import Path
 
 from concierge.app import alerts, chatdraft, chats, emaildraft, mcp, paycard, signin, threads, usage
 from concierge.core import config, registry
-from concierge.extras import inbox_waiting
+from concierge.extras import inbox_waiting, todoist
 from concierge.jobs import skills, spawn
 from concierge.web import themes
 
@@ -223,6 +223,8 @@ def get(path: str, query: dict) -> tuple[int, dict]:
         if path == "/api/settings/appbar":
             extra = [{"id": n.lower(), "name": n, "href": u, "icon": i} for n, u, i in config.SETTINGS.app.panes]
             return 200, json.loads(threads._kv(db, "appbar") or "{}") | {"extra": extra, "look": themes.bar(themes.current())}
+        if path == "/api/settings/todoist":  # whether the Tasks pane is connected; never the token itself
+            return 200, {"connected": bool(todoist.token())}
         if path == "/api/settings/themes":
             return 200, {"themes": themes.every(), "chosen": themes.current()["id"]}
         if path == "/api/settings/keys":
@@ -339,6 +341,15 @@ def post(path: str, body: dict, *, lock=None, finish=None) -> tuple[int, dict]:
             return 200, {"ok": True}
         if path == "/api/inbox/resume":
             return 200, {"ok": True, "window": inbox_waiting.resume(_text(body, "session_id"))}
+        if path == "/api/settings/todoist":
+            # Typed into Settings on the phone, straight to a file only this user can read, so it
+            # never passes through a chat.
+            todoist.save_token(_text(body, "token"))
+            try:
+                todoist.call("GET", "/projects", query={"limit": 1})
+            except Exception as exc:  # noqa: BLE001 - saved, but say it doesn't work
+                return 200, {"ok": True, "connected": False, "error": str(exc)}
+            return 200, {"ok": True, "connected": True}
         if path == "/api/settings/appbar":
             # The phone bar: pane ids in order (appbar.js owns the catalogue) and how many sit in
             # the bar; the rest open from More.

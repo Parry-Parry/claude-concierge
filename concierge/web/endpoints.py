@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 
 from concierge.app import recording
 from concierge.core import config, registry, tmuxctl
-from concierge.extras import taskchats, ticktick
+from concierge.extras import taskchats, todoist
 from concierge.jobs import spawn
 
 # Any page on the tailnet host loads /claude/claude.js and POSTs /claude/api/spawn to
@@ -154,7 +154,7 @@ def finish_start(job_id: str, cwd: str, *, poller=None) -> None:
         # else: slow to print its URL. It is still in the Claude app as "[id] title".
 
 
-# --- the tasks page: one chat per TickTick task -------------------------------------
+# --- the tasks page: Todoist, and one chat per task -------------------------------------
 TICKTICK_ID = re.compile(r"^[A-Za-z0-9]{1,64}$")
 
 
@@ -165,7 +165,7 @@ def task_chat_request(headers, raw: bytes, *, opener=None, last_chat=None) -> tu
         return body
     task_id, list_name, note = (body.get(k) or "" for k in ("task_id", "list", "note"))
     if not all(isinstance(v, str) for v in (task_id, list_name, note)) or not TICKTICK_ID.match(task_id):
-        return 400, {"ok": False, "error": "need a TickTick task id"}
+        return 400, {"ok": False, "error": "need a Todoist task id"}
     chat = (last_chat or registry.last_chat)()
     if not chat:
         return 503, {"ok": False, "error": "the concierge has no Telegram chat yet; message it once"}
@@ -179,23 +179,27 @@ def task_chat_request(headers, raw: bytes, *, opener=None, last_chat=None) -> tu
     return 200, {"ok": True, **got}
 
 
-def ticktick_get(route: str, query: dict) -> tuple[int, dict]:
+def tasks_get(route: str, query: dict) -> tuple[int, dict]:
     try:
         if route == "/api/tt/all":
-            return 200, ticktick.all_open(fresh=bool(query.get("fresh")))
+            return 200, todoist.all_open(fresh=bool(query.get("fresh")))
         task_id = (query.get("id") or [""])[0]
         if not TICKTICK_ID.match(task_id):
             return 400, {"error": "bad task id"}
-        return 200, {"task": ticktick.one(task_id)}
-    except Exception as exc:  # noqa: BLE001 - expired login, TickTick down: say so on the page
+        return 200, {"task": todoist.one(task_id)}
+    except todoist.NotSetUp as exc:  # the page shows how to connect it
+        return 503, {"error": str(exc), "setup": True}
+    except LookupError as exc:
+        return 404, {"error": str(exc)}
+    except Exception as exc:  # noqa: BLE001 - token reset, Todoist down: say so on the page
         return 502, {"error": str(exc)}
 
 
 DAY = re.compile(r"^\d{4}-\d\d-\d\d$")
 
 
-def ticktick_update(headers, raw: bytes, *, writer=None) -> tuple[int, dict]:
-    """POST /api/tt/update {id, etag, content?, priority?, day?, status?} → the task as TickTick now has it."""
+def tasks_update(headers, raw: bytes, *, writer=None) -> tuple[int, dict]:
+    """POST /api/tt/update {id, etag, content?, priority?, day?, status?} → the task as Todoist now has it."""
     body = read_post(headers, raw)
     if isinstance(body, tuple):
         return body
@@ -222,9 +226,13 @@ def ticktick_update(headers, raw: bytes, *, writer=None) -> tuple[int, dict]:
     if not changes:
         return 400, {"ok": False, "error": "nothing to change"}
     try:
-        return 200, {"ok": True, "task": (writer or ticktick.update)(task_id, etag, changes)}
-    except ticktick.Conflict as exc:
+        return 200, {"ok": True, "task": (writer or todoist.update)(task_id, etag, changes)}
+    except todoist.Conflict as exc:
         return 409, {"ok": False, "error": str(exc), "task": exc.task}
+    except todoist.NotSetUp as exc:
+        return 503, {"ok": False, "error": str(exc), "setup": True}
+    except LookupError as exc:
+        return 404, {"ok": False, "error": str(exc)}
     except Exception as exc:  # noqa: BLE001 - expired login, rate limit: say so on the page
         return 502, {"ok": False, "error": str(exc)}
 

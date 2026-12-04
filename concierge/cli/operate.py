@@ -374,3 +374,24 @@ def run_threads(dash: str) -> str:
             db.close()
     except Exception as exc:  # noqa: BLE001 - deliberately total
         return f"threads-error: {exc}"
+
+
+@app.command("todoist-token")
+def todoist_token_cmd() -> None:
+    """Store the Todoist API token for the Tasks pane (prompted, never echoed). Needs a terminal,
+    so only the owner can run it; the app's Settings page does the same from the phone."""
+    import getpass
+    import sys
+
+    from concierge.extras import todoist
+
+    if not sys.stdin.isatty():
+        typer.echo("needs a terminal: run it yourself, or use Concierge → Settings → Todoist", err=True)
+        raise typer.Exit(1)
+    todoist.save_token(getpass.getpass("Todoist API token (Settings → Integrations → Developer): "))
+    try:
+        todoist.call("GET", "/projects", query={"limit": 1})
+    except Exception as exc:  # noqa: BLE001
+        typer.echo(f"saved, but Todoist refused it: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"saved to {todoist.TOKEN_FILE} and Todoist accepted it")

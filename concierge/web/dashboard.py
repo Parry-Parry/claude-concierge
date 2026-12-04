@@ -148,7 +148,7 @@ def handler_for(sampler: Sampler):
             elif route.startswith("/api/practice/"):
                 self._json(*practice.get(route))
             elif route in ("/api/tt/all", "/api/tt/task"):
-                self._json(*endpoints.ticktick_get(route, self._query()))
+                self._json(*endpoints.tasks_get(route, self._query()))
             elif route == "/api/tt/chats":
                 self._json(200, {"chats": taskchats.chats()})
             elif route == "/api/jobs":
@@ -189,7 +189,7 @@ def handler_for(sampler: Sampler):
             elif route == "/api/task-chat":
                 self._json(*endpoints.task_chat_request(self.headers, raw))
             elif route == "/api/tt/update":
-                self._json(*endpoints.ticktick_update(self.headers, raw))
+                self._json(*endpoints.tasks_update(self.headers, raw))
             elif route.startswith("/api/practice/"):
                 body = endpoints.read_post(self.headers, raw)
                 self._json(*(body if isinstance(body, tuple) else practice.post(route, body)))

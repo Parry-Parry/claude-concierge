@@ -16,7 +16,7 @@ from pathlib import Path
 from concierge.web import app_api
 from concierge.app import chatdraft, chats, emaildraft, mcp, signin, threads, usage
 from concierge.core import config, registry, tmuxctl
-from concierge.extras import ticktick
+from concierge.extras import todoist
 from concierge.jobs import spawn
 
 PHOTOS = Path(__file__).resolve().parent.parent / "docs" / "demo"
@@ -191,7 +191,7 @@ def run(port: int = 8765) -> None:
     config.SETTINGS = dataclasses.replace(
         config.SETTINGS, app=dataclasses.replace(config.SETTINGS.app, base_url="", brief_runs=""))
     app_api.brief = lambda: {"date": "today", "headline": "Rain from 3pm. Dentist moved to Friday.", "red": 1, "items": 4, "url": "#"}
-    ticktick.all_open = lambda **_: {"tasks": [], "views": {}, "at": 0, "error": None}  # no TickTick in the demo
+    todoist.all_open = lambda **_: {"tasks": [], "views": {}, "at": 0, "error": None}  # no Todoist in the demo
     # The sample jobs have no sessions: say the checkout fix is mid-turn and the rest are waiting.
     threads.mark_working = lambda rows, **_: [t | {"working": t["job"] == "D2", "alive": True} for t in rows]
     threads._deliver = lambda *_a, **_k: None  # an answer goes nowhere: no chat to type it into
